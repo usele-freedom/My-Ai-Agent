@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Review AI Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .api-key-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .api-key-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .api-key-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .api-key-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: monospace;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .save-key-btn, .test-key-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .test-key-btn {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+        }
+
+        .save-key-btn:hover, .test-key-btn:hover {
+            opacity: 0.9;
+        }
+
+        .save-key-btn:disabled, .test-key-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .api-status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            display: none;
+        }
+
+        .api-status.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .api-status.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .api-status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            display: block;
+        }
+
+        .api-help {
+            margin-top: 10px;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .api-help a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .api-help a:hover {
+            text-decoration: underline;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .api-key-input-group {
+                flex-direction: column;
+            }
+            
+            .save-key-btn, .test-key-btn {
+                width: 100%;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .upload-section {
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8e9ff;
+            transform: scale(1.02);
+        }
+
+        .upload-area.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .video-preview {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .video-preview video {
+            width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+        }
+
+        .video-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9ff;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .frames-preview {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .frames-preview h4 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .frames-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+        }
+
+        .frame-thumb {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s ease;
+            font-weight: 600;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback-section {
+            min-height: 400px;
+        }
+
+        .feedback-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .feedback-content {
+            display: none;
+        }
+
+        .feedback-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            border-radius: 6px;
+        }
+
+        .feedback-item h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .feedback-item ul, .feedback-item ol {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .feedback-item li {
+            margin-bottom: 5px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .severity-high {
+            border-left-color: #e74c3c;
+        }
+
+        .severity-medium {
+            border-left-color: #f39c12;
+        }
+
+        .severity-low {
+            border-left-color: #3498db;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .score-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .warning-banner {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .debug-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 0.8em;
+            font-family: monospace;
+            display: none;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 Video Review AI Agent</h1>
+            <p>Upload your video and get AI-powered feedback to improve your content</p>
+        </div>
+
+        <div class="api-key-section">
+            <h3>🔑 API Configuration</h3>
+            <div class="api-key-input-group">
+                <input 
+                    type="password" 
+                    id="apiKeyInput" 
+                    class="api-key-input" 
+                    placeholder="Enter your Anthropic API key (sk-ant-...)"
+                >
+                <button class="save-key-btn" id="saveKeyBtn">Save Key</button>
+                <button class="test-key-btn" id="testKeyBtn" style="display: none;">Test Connection</button>
+            </div>
+            <div class="api-status" id="apiStatus"></div>
+            <div class="debug-info" id="debugInfo"></div>
+            <div class="api-help">
+                Don't have an API key? Get one at <a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a>
+                <br>Your API key is stored locally in your browser and never sent anywhere except to Anthropic's API.
+                <br><strong>Note:</strong> This tool must be served over HTTPS or from a web server to work properly due to browser security restrictions.
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="card upload-section">
+                <h2>Upload Video</h2>
+                
+                <div id="noApiWarning" class="warning-banner">
+                    ⚠️ Please enter and test your API key above before uploading a video.
+                </div>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📹</div>
+                    <p><strong>Click to upload</strong> or drag and drop</p>
+                    <p style="font-size: 0.9em; color: #666; margin-top: 10px;">
+                        Supports MP4, MOV, AVI, WebM (max 100MB)
+                    </p>
+                </div>
+                <input type="file" id="fileInput" accept="video/*">
+                
+                <div class="video-preview" id="videoPreview">
+                    <video id="videoPlayer" controls></video>
+                    <div class="video-info" id="videoInfo"></div>
+                </div>
+
+                <div class="frames-preview" id="framesPreview">
+                    <h4>Extracted Frames (for analysis):</h4>
+                    <div class="frames-grid" id="framesGrid"></div>
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+
+                <button class="analyze-btn" id="analyzeBtn" disabled>
+                    Analyze Video
+                </button>
+            </div>
+
+            <div class="card feedback-section">
+                <h2>AI Feedback</h2>
+                
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">💭</div>
+                    <p>Upload a video to receive detailed AI feedback</p>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing your video... This may take a moment.</p>
+                </div>
+
+                <div class="feedback-content" id="feedbackContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let extractedFrames = [];
+        let apiKey = localStorage.getItem('anthropic_api_key') || '';
+        let apiTested = false;
+
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveKeyBtn = document.getElementById('saveKeyBtn');
+        const testKeyBtn = document.getElementById('testKeyBtn');
+        const apiStatus = document.getElementById('apiStatus');
+        const debugInfo = document.getElementById('debugInfo');
+        const noApiWarning = document.getElementById('noApiWarning');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const videoPreview = document.getElementById('videoPreview');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const videoInfo = document.getElementById('videoInfo');
+        const framesPreview = document.getElementById('framesPreview');
+        const framesGrid = document.getElementById('framesGrid');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const emptyState = document.getElementById('emptyState');
+        const loading = document.getElementById('loading');
+        const feedbackContent = document.getElementById('feedbackContent');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Initialize
+        if (apiKey) {
+            apiKeyInput.value = apiKey;
+            testKeyBtn.style.display = 'inline-block';
+        } else {
+            uploadArea.classList.add('disabled');
+        }
+
+        // Save API key
+        saveKeyBtn.addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            
+            if (!key) {
+                updateApiStatus('error', 'Please enter an API key');
+                return;
+            }
+
+            if (!key.startsWith('sk-ant-')) {
+                updateApiStatus('error', 'Invalid API key format. Should start with sk-ant-');
+                return;
+            }
+
+            apiKey = key;
+            localStorage.setItem('anthropic_api_key', key);
+            updateApiStatus('success', 'API key saved! Now click "Test Connection" to verify it works.');
+            testKeyBtn.style.display = 'inline-block';
+            apiTested = false;
+        });
+
+        // Test API connection
+        testKeyBtn.addEventListener('click', async () => {
+            if (!apiKey) {
+                updateApiStatus('error', 'Please save your API key first');
+                return;
+            }
+
+            testKeyBtn.disabled = true;
+            updateApiStatus('info', 'Testing API connection...');
+            debugInfo.style.display = 'block';
+            debugInfo.textContent = 'Sending test request...';
+
+            try {
+                const testResponse = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 50,
+                        messages: [{
+                            role: 'user',
+                            content: 'Say "API test successful" and nothing else.'
+                        }]
+                    })
+                });
+
+                debugInfo.textContent = `Response status: ${testResponse.status}`;
+
+                if (!testResponse.ok) {
+                    const errorData = await testResponse.json().catch(() => ({}));
+                    debugInfo.textContent += `\nError: ${JSON.stringify(errorData)}`;
+                    
+                    if (testResponse.status === 401) {
+                        throw new Error('Invalid API key');
+                    } else if (testResponse.status === 429) {
+                        throw new Error('Rate limit exceeded');
+                    } else {
+                        throw new Error(`API error: ${testResponse.status}`);
+                    }
+                }
+
+                const data = await testResponse.json();
+                debugInfo.textContent += '\nConnection successful!';
+                
+                updateApiStatus('success', '✅ API connection successful! You can now upload videos.');
+                apiTested = true;
+                enableUpload();
+
+            } catch (error) {
+                console.error('Test error:', error);
+                debugInfo.textContent += `\nError: ${error.message}`;
+                updateApiStatus('error', `Connection failed: ${error.message}. Check the debug info below.`);
+                apiTested = false;
+            } finally {
+                testKeyBtn.disabled = false;
+            }
+        });
+
+        function updateApiStatus(type, message) {
+            apiStatus.textContent = message;
+            apiStatus.className = 'api-status ' + type;
+        }
+
+        function enableUpload() {
+            uploadArea.classList.remove('disabled');
+            noApiWarning.style.display = 'none';
+        }
+
+        uploadArea.addEventListener('click', () => {
+            if (!apiKey || !apiTested) {
+                updateApiStatus('error', 'Please test your API connection first');
+                return;
+            }
+            fileInput.click();
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (apiKey && apiTested) {
+                uploadArea.classList.add('dragover');
+            }
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (!apiKey || !apiTested) {
+                updateApiStatus('error', 'Please test your API connection first');
+                return;
+            }
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        async function handleFileSelect(file) {
+            errorMessage.style.display = 'none';
+
+            if (!file.type.startsWith('video/')) {
+                showError('Please select a valid video file.');
+                return;
+            }
+
+            const maxSize = 100 * 1024 * 1024;
+            if (file.size > maxSize) {
+                showError('File size must be less than 100MB.');
+                return;
+            }
+
+            selectedFile = file;
+
+            const url = URL.createObjectURL(file);
+            videoPlayer.src = url;
+            videoPreview.style.display = 'block';
+
+            const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            videoInfo.innerHTML = `
+                <strong>File:</strong> ${file.name}<br>
+                <strong>Size:</strong> ${sizeMB} MB<br>
+                <strong>Type:</strong> ${file.type}<br>
+                <em style="color: #667eea;">Extracting frames for analysis...</em>
+            `;
+
+            try {
+                extractedFrames = await extractFrames(url);
+                
+                framesGrid.innerHTML = '';
+                extractedFrames.forEach(frame => {
+                    const img = document.createElement('img');
+                    img.src = frame;
+                    img.className = 'frame-thumb';
+                    framesGrid.appendChild(img);
+                });
+                framesPreview.style.display = 'block';
+
+                videoInfo.innerHTML = `
+                    <strong>File:</strong> ${file.name}<br>
+                    <strong>Size:</strong> ${sizeMB} MB<br>
+                    <strong>Type:</strong> ${file.type}<br>
+                    <strong>Frames extracted:</strong> ${extractedFrames.length}
+                `;
+
+                analyzeBtn.disabled = false;
+            } catch (error) {
+                console.error('Frame extraction error:', error);
+                showError('Failed to extract video frames. Please try a different video.');
+            }
+
+            emptyState.style.display = 'block';
+            loading.style.display = 'none';
+            feedbackContent.style.display = 'none';
+        }
+
+        async function extractFrames(videoUrl) {
+            return new Promise((resolve, reject) => {
+                const video = document.createElement('video');
+                video.src = videoUrl;
+                video.muted = true;
+                video.crossOrigin = 'anonymous';
+                
+                const frames = [];
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                video.addEventListener('loadedmetadata', () => {
+                    canvas.width = Math.min(video.videoWidth, 1280);
+                    canvas.height = Math.min(video.videoHeight, 720);
+
+                    const duration = video.duration;
+                    const numFrames = Math.min(6, Math.floor(duration));
+                    const interval = duration / (numFrames + 1);
+
+                    let currentFrame = 0;
+
+                    const captureFrame = () => {
+                        if (currentFrame >= numFrames) {
+                            resolve(frames);
+                            return;
+                        }
+
+                        const time = interval * (currentFrame + 1);
+                        video.currentTime = time;
+                    };
+
+                    video.addEventListener('seeked', () => {
+                        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                        const frameData = canvas.toDataURL('image/jpeg', 0.7);
+                        frames.push(frameData);
+                        currentFrame++;
+                        captureFrame();
+                    });
+
+                    captureFrame();
+                });
+
+                video.addEventListener('error', () => {
+                    reject(new Error('Failed to load video'));
+                });
+
+                video.load();
+            });
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        analyzeBtn.addEventListener('click', async () => {
+            if (!apiKey || !apiTested) {
+                updateApiStatus('error', 'Please test your API connection first');
+                return;
+            }
+
+            if (!selectedFile || extractedFrames.length === 0) return;
+
+            emptyState.style.display = 'none';
+            loading.style.display = 'block';
+            feedbackContent.style.display = 'none';
+            analyzeBtn.disabled = true;
+            debugInfo.style.display = 'block';
+            debugInfo.textContent = 'Starting analysis...';
+
+            try {
+                const content = [];
+
+                // Add frames as images
+                extractedFrames.forEach((frame, index) => {
+                    content.push({
+                        type: 'image',
+                        source: {
+                            type: 'base64',
+                            media_type: 'image/jpeg',
+                            data: frame.split(',')[1]
+                        }
+                    });
+                });
+
+                content.push({
+                    type: 'text',
+                    text: `You are a professional video review expert. I've provided ${extractedFrames.length} frames extracted from different points in a video. Please analyze these frames and provide comprehensive feedback.
+
+Focus on:
+1. **Visual Quality**: Lighting, framing, composition, color balance, shot stability
+2. **Content & Presentation**: Subject positioning, background quality, visual appeal, scene progression
+3. **Technical Aspects**: Image clarity, focus quality, exposure, any visible issues
+4. **Production Value**: Overall professionalism, aesthetic consistency
+
+Provide your response in the following JSON format (respond with ONLY valid JSON, no markdown):
+{
+  "overall_score": <number 1-10>,
+  "summary": "<2-3 sentence overall assessment>",
+  "feedback": [
+    {
+      "category": "<Visual Quality|Content & Presentation|Technical Aspects|Production Value>",
+      "severity": "<high|medium|low>",
+      "observation": "<specific observation>",
+      "recommendation": "<actionable improvement>"
+    }
+  ],
+  "strengths": ["<specific strength>", "<specific strength>", "<specific strength>"],
+  "priorities": ["<top priority>", "<second priority>", "<third priority>"]
+}`
+                });
+
+                debugInfo.textContent = 'Sending request to Anthropic API...';
+
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 2000,
+                        messages: [{
+                            role: 'user',
+                            content: content
+                        }]
+                    })
+                });
+
+                debugInfo.textContent += `\nResponse status: ${response.status}`;
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    debugInfo.textContent += `\nError: ${JSON.stringify(errorData)}`;
+                    
+                    if (response.status === 401) {
+                        throw new Error('Invalid API key');
+                    } else if (response.status === 429) {
+                        throw new Error('Rate limit exceeded');
+                    } else {
+                        throw new Error(`API error: ${errorData.error?.message || response.status}`);
+                    }
+                }
+
+                const data = await response.json();
+                debugInfo.textContent += '\nProcessing response...';
+                
+                if (!data.content || data.content.length === 0) {
+                    throw new Error('No content in API response');
+                }
+
+                const contentText = data.content
+                    .filter(item => item.type === 'text')
+                    .map(item => item.text)
+                    .join('');
+
+                // Clean and parse JSON
+                let cleanedText = contentText.trim();
+                cleanedText = cleanedText.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+                
+                const feedback = JSON.parse(cleanedText);
+                debugInfo.textContent += '\nAnalysis complete!';
+                displayFeedback(feedback);
+
+            } catch (error) {
+                console.error('Analysis error:', error);
+                debugInfo.textContent += `\nFailed: ${error.message}`;
+                showError(`Analysis failed: ${error.message}`);
+                emptyState.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                analyzeBtn.disabled = false;
+            }
+        });
+
+        function displayFeedback(feedback) {
+            let html = `
+                <div class="feedback-item">
+                    <h3>📊 Overall Assessment</h3>
+                    <p><span class="score-badge">${feedback.overall_score}/10</span></p>
+                    <p style="margin-top: 15px;">${feedback.summary}</p>
+                </div>
+            `;
+
+            if (feedback.strengths && feedback.strengths.length > 0) {
+                html += `
+                    <div class="feedback-item severity-low">
+                        <h3>✨ What's Working Well</h3>
+                        <ul>
+                            ${feedback.strengths.map(s => `<li>${s}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            if (feedback.priorities && feedback.priorities.length > 0) {
+                html += `
+                    <div class="feedback-item severity-high">
+                        <h3>🎯 Top Priorities for Improvement</h3>
+                        <ol>
+                            ${feedback.priorities.map(p => `<li>${p}</li>`).join('')}
+                        </ol>
+                    </div>
+                `;
+            }
+
+            if (feedback.feedback && feedback.feedback.length > 0) {
+                html += '<h3 style="margin: 25px 0 15px 0; color: #333;">Detailed Feedback:</h3>';
+
+                feedback.feedback.forEach(item => {
+                    html += `
+                        <div class="feedback-item severity-${item.severity}">
+                            <h3>${item.category}</h3>
+                            <p><strong>Observation:</strong> ${item.observation}</p>
+                            <p><strong>Recommendation:</strong> ${item.recommendation}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            feedbackContent.innerHTML = html;
+            feedbackContent.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
